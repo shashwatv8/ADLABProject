@@ -1,0 +1,642 @@
+/* ================================================================
+   styles.css  —  House Price Prediction Portal
+   CS333002  ·  Application Development Laboratory  ·  Mini Project 3
+   ================================================================
+
+   TABLE OF CONTENTS
+   -----------------
+   1.  Design Tokens  (CSS custom properties / variables)
+   2.  Global Reset
+   3.  Body & Page Canvas
+   4.  Page Header  (rule, title, subtitle)
+   5.  Card Container
+   6.  Section Label
+   7.  Form Grid
+   8.  Field Wrapper
+   9.  Labels
+   10. Number Inputs
+   11. Hint Text
+   12. Inline Validation Error Messages
+   13. Horizontal Divider
+   14. Submit / Predict Button
+   15. Result Panel
+   16. Price Display
+   17. Feature Importance Bar Chart
+   18. Loading Spinner
+   19. Footer
+   20. Responsive  (mobile breakpoint)
+   ================================================================ */
+
+
+/* ── 1. DESIGN TOKENS ────────────────────────────────────────────
+   CSS custom properties (variables) defined on :root so every
+   other rule can reference them.  To retheme the entire app,
+   only this block needs to change.                                */
+:root {
+
+  /* --- Backgrounds ------------------------------------------- */
+  --bg-page:        #0a0c10;   /* darkest layer — the page canvas  */
+  --bg-card:        #12161f;   /* main card surface                */
+  --bg-input:       #1a2030;   /* unfocused text-field background  */
+  --bg-input-focus: #1e2840;   /* text-field background on focus   */
+
+  /* --- Borders ----------------------------------------------- */
+  --border-default: #2a3347;   /* quiet divider                    */
+  --border-focus:   #c8a050;   /* golden ring when field is active */
+  --border-error:   #e05555;   /* red ring on invalid input        */
+
+  /* --- Brand Palette ----------------------------------------- */
+  --gold:           #c8a050;   /* primary accent colour            */
+  --gold-light:     #e8c070;   /* lighter gold used in gradients   */
+  --gold-glow:      rgba(200, 160, 80, 0.18);   /* focus ring glow */
+  --gold-dim:       rgba(200, 160, 80, 0.06);   /* result panel bg  */
+
+  /* --- Text -------------------------------------------------- */
+  --text-primary:   #f0e8d8;   /* cream — main readable text       */
+  --text-muted:     #6b7a94;   /* secondary / hint / placeholder   */
+
+  /* --- Semantic -------------------------------------------- */
+  --color-success:  #4caf7d;   /* predicted-price green            */
+  --color-error:    #e05555;   /* validation error red             */
+
+  /* --- Geometry -------------------------------------------- */
+  --radius-sm:      6px;       /* inputs, button corners           */
+  --radius-md:      12px;      /* result panel corners             */
+  --radius-lg:      20px;      /* main card corners                */
+
+  /* --- Motion ---------------------------------------------- */
+  --ease-out:       cubic-bezier(0.4, 0, 0.2, 1);
+  --duration-fast:  0.22s;
+  --duration-bar:   0.9s;
+
+  /* --- Shadows --------------------------------------------- */
+  --shadow-card:    0 24px 60px rgba(0, 0, 0, 0.55);
+  --shadow-focus:   0 0 0 3px var(--gold-glow), 0 2px 12px rgba(0,0,0,0.3);
+  --shadow-error:   0 0 0 3px rgba(224, 85, 85, 0.15);
+}
+
+
+/* ── 2. GLOBAL RESET ─────────────────────────────────────────────
+   Remove all browser-default margin/padding.
+   border-box sizing: padding + border are included in declared
+   width/height, so elements never accidentally overflow.           */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin:     0;
+  padding:    0;
+}
+
+
+/* ── 3. BODY & PAGE CANVAS ───────────────────────────────────────
+   Full-viewport dark background.  Two overlapping radial gradients
+   create a warm ambient glow (top-centre + bottom-right) that makes
+   the dark background feel lit rather than flat.
+   Flex column + align-items:center puts all children in a centred
+   vertical stack with padding on top and bottom.                   */
+body {
+  /* base colour fills any area the gradients don't reach         */
+  background-color: var(--bg-page);
+
+  /* gradient 1: warm top glow */
+  /* gradient 2: subtle bottom-right warmth */
+  background-image:
+    radial-gradient(
+      ellipse 70% 55% at 50% 0%,
+      rgba(200, 160, 80, 0.09) 0%,
+      transparent 65%
+    ),
+    radial-gradient(
+      ellipse 50% 40% at 80% 100%,
+      rgba(200, 160, 80, 0.05) 0%,
+      transparent 60%
+    );
+
+  min-height: 100vh;                   /* never shorter than the viewport   */
+  font-family: 'Lato', sans-serif;     /* body typeface loaded from Google  */
+  font-weight: 400;
+  color: var(--text-primary);
+
+  /* centred vertical stack */
+  display:        flex;
+  flex-direction: column;
+  align-items:    center;
+
+  /* breathing room top + bottom so card never touches edges      */
+  padding: 3rem 1rem 4rem;
+}
+
+
+/* ── 4. PAGE HEADER ──────────────────────────────────────────────  */
+
+/* A short golden horizontal rule above the title.
+   The gradient fades to transparent at both ends → soft glow effect. */
+.header-rule {
+  width:  60px;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--gold),
+    transparent
+  );
+  margin: 0 auto 1.2rem;              /* centred with space below           */
+}
+
+/* Main page title — Playfair Display gives a luxury editorial feel.
+   clamp() makes the font size fluid:
+     • minimum 1.8 rem  (small phones)
+     • preferred 5 vw   (scales with viewport)
+     • maximum 2.8 rem  (large screens)                            */
+.page-title {
+  font-family:    'Playfair Display', serif;
+  font-size:      clamp(1.8rem, 5vw, 2.8rem);
+  font-weight:    900;
+  text-align:     center;
+  letter-spacing: -0.02em;
+  line-height:    1.1;
+  margin-bottom:  0.5rem;
+}
+
+/* The word "Prediction" in the title gets the gold accent colour  */
+.page-title span {
+  color: var(--gold);
+}
+
+/* Course / project subtitle below the main title                  */
+.page-sub {
+  font-size:      0.88rem;
+  color:          var(--text-muted);
+  text-align:     center;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom:  2.5rem;
+}
+
+
+/* ── 5. CARD CONTAINER ───────────────────────────────────────────
+   The single main card that holds the entire form.
+   Max-width 640 px prevents it from getting too wide on desktops.
+   slideUp animation runs once on load for a polished entrance.     */
+.card {
+  background:    var(--bg-card);
+  border:        1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  box-shadow:    var(--shadow-card);
+  width:         100%;
+  max-width:     640px;
+  padding:       2.4rem 2.8rem;
+  animation:     slideUp 0.55s ease both;
+}
+
+/* Entrance animation — slides up from 28 px below and fades in    */
+@keyframes slideUp {
+  from {
+    opacity:   0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity:   1;
+    transform: translateY(0);
+  }
+}
+
+
+/* ── 6. SECTION LABEL ────────────────────────────────────────────
+   Small all-caps heading with a decorative line that stretches to
+   fill the remaining width of the card.
+   Achieved with flexbox: the ::after pseudo-element gets flex:1
+   so it grows to fill whatever space is left after the text.       */
+.section-label {
+  font-size:      0.7rem;
+  font-weight:    700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color:          var(--gold);
+  margin-bottom:  1.4rem;
+  display:        flex;
+  align-items:    center;
+  gap:            0.5rem;
+}
+
+/* The horizontal rule that fills remaining width                   */
+.section-label::after {
+  content:    '';
+  flex:       1;           /* grows to fill leftover space          */
+  height:     1px;
+  background: var(--border-default);
+}
+
+
+/* ── 7. FORM GRID ────────────────────────────────────────────────
+   Two-column responsive grid for the input fields.
+   gap controls both row-gap and column-gap.                        */
+.form-grid {
+  display:               grid;
+  grid-template-columns: 1fr 1fr;   /* two equal columns              */
+  gap:                   1.2rem 1.6rem;
+}
+
+/* Items that must span both columns (Area field and submit button) */
+.full-span {
+  grid-column: 1 / -1;   /* from line 1 to the last line = full width */
+}
+
+
+/* ── 8. FIELD WRAPPER ────────────────────────────────────────────
+   Vertical flex stack for each input group:
+   label → input → hint text → error message                        */
+.field {
+  display:        flex;
+  flex-direction: column;
+  gap:            0.4rem;
+}
+
+
+/* ── 9. LABELS ───────────────────────────────────────────────────
+   Small, all-caps, widely-spaced — matches the luxury brochure
+   aesthetic of the rest of the design.
+   user-select:none prevents the label text from being highlighted
+   when the user clicks/taps to focus the input.
+
+   The :focus-within rule on .field targets the label INSIDE a field
+   that contains a focused input.  The whole .field is the scope,
+   so when the input inside is focused, its sibling label turns gold. */
+.field label {
+  font-size:      0.72rem;
+  font-weight:    700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color:          var(--text-muted);
+  user-select:    none;
+  transition:     color var(--duration-fast) var(--ease-out);
+}
+
+/* When ANY child of .field has focus, the label turns gold         */
+.field:focus-within label {
+  color: var(--gold-light);
+}
+
+
+/* ── 10. NUMBER INPUTS ───────────────────────────────────────────
+   type="number" inputs styled to look like clean dark text fields.
+   The native browser spinner arrows are hidden via -webkit- and
+   -moz- appearance resets — the user still types normally, and
+   the ↑ ↓ arrow keys and Tab still work without a visible spinner.  */
+
+.field input[type="number"] {
+  width:         100%;
+  background:    var(--bg-input);
+  border:        1.5px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  color:         var(--text-primary);
+  font-family:   'Lato', sans-serif;
+  font-size:     1.05rem;
+  font-weight:   700;
+  padding:       0.72rem 0.9rem;
+  outline:       none;           /* remove the browser default blue outline */
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    background   var(--duration-fast) var(--ease-out),
+    box-shadow   var(--duration-fast) var(--ease-out);
+
+  /* Firefox: hides number spinner */
+  -moz-appearance: textfield;
+}
+
+/* Chrome / Safari: hide up/down arrows on number input             */
+.field input[type="number"]::-webkit-inner-spin-button,
+.field input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+}
+
+/* Placeholder text — lighter weight so it reads as a hint          */
+.field input[type="number"]::placeholder {
+  color:       var(--text-muted);
+  font-weight: 400;
+}
+
+/* Golden glowing ring + background shift when the field is focused.
+   box-shadow creates the glow; border-color adds the solid ring.    */
+.field input[type="number"]:focus {
+  border-color: var(--border-focus);
+  background:   var(--bg-input-focus);
+  box-shadow:   var(--shadow-focus);
+}
+
+/* Red border when HTML5 :invalid triggers (value outside min/max).
+   The :not(:placeholder-shown) guard prevents the red border from
+   appearing on empty fields (before the user has typed anything).   */
+.field input[type="number"]:invalid:not(:placeholder-shown) {
+  border-color: var(--border-error);
+  box-shadow:   var(--shadow-error);
+}
+
+
+/* ── 11. HINT TEXT ───────────────────────────────────────────────
+   Small grey note below each input explaining the acceptable range. */
+.hint {
+  font-size:      0.68rem;
+  color:          var(--text-muted);
+  letter-spacing: 0.04em;
+}
+
+
+/* ── 12. INLINE VALIDATION ERROR MESSAGES ────────────────────────
+   Hidden by default (display:none).  JavaScript sets
+   display:block when a value is out of range.
+   min-height:1em reserves vertical space so the layout does NOT
+   jump when the message appears or disappears.                     */
+.field-error {
+  font-size:  0.7rem;
+  color:      var(--color-error);
+  min-height: 1em;
+  display:    none;   /* JS toggles this to 'block' on error       */
+}
+
+
+/* ── 13. HORIZONTAL DIVIDER ──────────────────────────────────────
+   Thin line separating the input fields from the submit button.    */
+.divider {
+  border:     none;
+  border-top: 1px solid var(--border-default);
+  margin:     1.6rem 0;
+}
+
+
+/* ── 14. SUBMIT / PREDICT BUTTON ─────────────────────────────────
+   Full-width CTA.  Warm gold gradient background with dark text
+   for strong WCAG contrast.  Three interaction states:
+     • :hover   — lifts 2 px + stronger shadow
+     • :active  — presses back to original position
+     • :disabled — dims + shows not-allowed cursor                  */
+.btn-predict {
+  width:         100%;
+  padding:       0.95rem 1.2rem;
+  border:        none;
+  border-radius: var(--radius-sm);
+
+  /* Warm gold gradient — stands out against the dark card          */
+  background: linear-gradient(
+    135deg,
+    var(--gold)  0%,
+    #a07030     100%
+  );
+
+  color:       #0a0c10;    /* dark text on gold = strong contrast  */
+  font-family: 'Playfair Display', serif;
+  font-size:   1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  cursor:      pointer;
+
+  transition:
+    opacity    var(--duration-fast) var(--ease-out),
+    transform  var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+
+  box-shadow: 0 6px 24px rgba(200, 160, 80, 0.25);
+}
+
+/* Subtle lift on mouse hover                                        */
+.btn-predict:hover {
+  opacity:    0.9;
+  transform:  translateY(-2px);
+  box-shadow: 0 10px 32px rgba(200, 160, 80, 0.35);
+}
+
+/* Presses back down when clicked                                    */
+.btn-predict:active {
+  transform:  translateY(0);
+  box-shadow: none;
+}
+
+/* Dimmed while fetch is in-flight (JS sets disabled=true)          */
+.btn-predict:disabled {
+  opacity:   0.5;
+  cursor:    not-allowed;
+  transform: none;
+}
+
+
+/* ── 15. RESULT PANEL ────────────────────────────────────────────
+   Hidden by default.  JavaScript adds the class .visible after a
+   successful prediction, which sets display:block.
+   The fadeIn animation gives a smooth slide-up reveal.             */
+.result-panel {
+  margin-top:    1.6rem;
+  border:        1px solid rgba(200, 160, 80, 0.2);
+  border-radius: var(--radius-md);
+
+  /* Subtle gold-tinted gradient background                         */
+  background: linear-gradient(
+    135deg,
+    var(--gold-dim)                  0%,
+    rgba(200, 160, 80, 0.02)        100%
+  );
+
+  padding: 1.6rem 1.8rem;
+  display: none;   /* .visible class below overrides this            */
+  animation: fadeIn 0.4s ease both;
+}
+
+/* JavaScript adds this class to reveal the panel                   */
+.result-panel.visible {
+  display: block;
+}
+
+/* Slide-up + fade-in entrance                                       */
+@keyframes fadeIn {
+  from {
+    opacity:   0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity:   1;
+    transform: translateY(0);
+  }
+}
+
+
+/* ── 16. PRICE DISPLAY ───────────────────────────────────────────  */
+
+/* Small all-caps label above the price number                       */
+.result-label {
+  font-size:      0.7rem;
+  font-weight:    700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color:          var(--text-muted);
+  margin-bottom:  0.4rem;
+}
+
+/* The large green price number                                       */
+.result-price {
+  font-family:    'Playfair Display', serif;
+  font-size:      2.8rem;
+  font-weight:    900;
+  color:          var(--color-success);
+  letter-spacing: -0.04em;
+  line-height:    1;
+}
+
+/* Small note below the price (model name / fallback warning)        */
+.result-note {
+  font-size:    0.78rem;
+  color:        var(--text-muted);
+  margin-top:   0.5rem;
+}
+
+
+/* ── 17. FEATURE IMPORTANCE BAR CHART ───────────────────────────
+   Each bar consists of three elements in a flex row:
+     .imp-name  — fixed-width feature label
+     .imp-track — stretchy grey track (the bar background)
+     .imp-fill  — coloured fill (width animated by CSS transition)
+     .imp-pct   — fixed-width percentage text on the right
+
+   The fill starts at width:0% and is set to the target width by
+   JavaScript via requestAnimationFrame, triggering the transition. */
+
+/* Section heading above the bars                                     */
+.importance-title {
+  font-size:      0.7rem;
+  font-weight:    700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color:          var(--text-muted);
+  margin:         1.4rem 0 0.9rem;
+  display:        flex;
+  align-items:    center;
+  gap:            0.5rem;
+}
+
+/* Same trailing-line pattern as .section-label                       */
+.importance-title::after {
+  content:    '';
+  flex:       1;
+  height:     1px;
+  background: var(--border-default);
+}
+
+/* One flex row per feature                                            */
+.imp-row {
+  display:     flex;
+  align-items: center;
+  gap:         0.8rem;
+  margin-bottom: 0.6rem;
+}
+
+/* Fixed-width feature name label                                      */
+.imp-name {
+  width:          82px;   /* fixed so all bars start at the same x    */
+  font-size:      0.75rem;
+  font-weight:    700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color:          var(--text-muted);
+  flex-shrink:    0;       /* prevents label shrinking on narrow screens */
+}
+
+/* Grey track behind the coloured fill                                 */
+.imp-track {
+  flex:          1;         /* stretches to fill remaining row space    */
+  height:        8px;
+  background:    rgba(255, 255, 255, 0.05);
+  border-radius: 99px;
+  overflow:      hidden;    /* clips the fill bar to the rounded track  */
+}
+
+/* The animated coloured fill bar.
+   width starts at 0% and is updated by JavaScript;
+   the CSS transition creates the smooth animation.                     */
+.imp-fill {
+  height:        100%;
+  border-radius: 99px;
+  background: linear-gradient(
+    90deg,
+    var(--gold),
+    var(--gold-light)
+  );
+  width:      0%;    /* JS sets this to e.g. '42.1%' via requestAnimationFrame */
+  transition: width var(--duration-bar) var(--ease-out);
+}
+
+/* Fixed-width percentage label on the right                            */
+.imp-pct {
+  width:       36px;
+  text-align:  right;
+  font-size:   0.75rem;
+  font-weight: 700;
+  color:       var(--gold);
+  flex-shrink: 0;
+}
+
+
+/* ── 18. LOADING SPINNER ─────────────────────────────────────────
+   A CSS-only spinning ring shown inside the button while the
+   fetch() call to Flask is in-flight.  No images or libraries.
+   The ring is created with border + border-top-color trick:
+   all four borders are faint; the top border is solid → rotates.  */
+.spinner {
+  display:        inline-block;
+  width:          15px;
+  height:         15px;
+  border:         2px solid rgba(10, 12, 16, 0.3);  /* faint ring  */
+  border-top-color: #0a0c10;                         /* solid top   */
+  border-radius:  50%;
+  animation:      spin 0.6s linear infinite;
+  vertical-align: middle;
+  margin-right:   7px;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+
+/* ── 19. FOOTER ──────────────────────────────────────────────────  */
+.footer {
+  margin-top:     2rem;
+  font-size:      0.72rem;
+  color:          var(--text-muted);
+  text-align:     center;
+  letter-spacing: 0.05em;
+}
+
+/* Model name highlighted in gold inside the footer text              */
+.footer strong {
+  color:       var(--gold);
+  font-weight: 700;
+}
+
+
+/* ── 20. RESPONSIVE — MOBILE BREAKPOINT ──────────────────────────
+   Below 520 px (most phones):
+     • The two-column grid collapses to a single column
+     • .full-span is reset (no longer needs the override)
+     • Card padding is reduced to fit narrower screens
+     • The large price number is scaled down slightly               */
+@media (max-width: 520px) {
+
+  /* One column instead of two                                       */
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* Reset the full-span override — not needed in a 1-col grid      */
+  .full-span {
+    grid-column: 1;
+  }
+
+  /* Tighter padding on small phones                                 */
+  .card {
+    padding: 1.8rem 1.4rem;
+  }
+
+  /* Scale down the price number so it doesn't overflow              */
+  .result-price {
+    font-size: 2.2rem;
+  }
+}

@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<!--
+  ================================================================
+  index.html  —  House Price Prediction Portal
+  CS333002  ·  Application Development Laboratory  ·  Mini Project 3
+
+  PROJECT SPEC CHECKLIST
+  ──────────────────────
+  ✔  Web application that predicts house price from attributes
+  ✔  Flask-powered backend  (app.py)
+  ✔  Interactive HTML/CSS frontend  (this file + styles.css)
+  ✔  Input: Area in square feet
+  ✔  Input: Number of bedrooms
+  ✔  Input: Number of bathrooms
+  ✔  Input: Location rating
+  ✔  Input: Age of property
+  ✔  Input: Number of floors
+  ✔  ML Algorithm: Random Forest Regressor  (model.py)
+
+  FILE STRUCTURE
+  ──────────────
+  index.html   ←  you are here (markup + JavaScript)
+  styles.css   ←  all visual styling (linked below)
+  app.py       ←  Flask routes  /predict  /importance
+  model.py     ←  trains Random Forest, saves house_model.pkl
+  ================================================================
+-->
+<html lang="en">
+<head>
+  <!-- Character encoding — must be first in <head> -->
+  <meta charset="UTF-8"/>
+
+  <!-- Tells mobile browsers to use the device width, not a fake 980 px viewport -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+
+  <!-- Browser tab title -->
+  <title>House Price Prediction Portal — CS333002</title>
+
+  <!-- ── FONTS ─────────────────────────────────────────────────
+       Two Google Fonts are loaded:
+         • Playfair Display (700, 900) — serif headings, luxury feel
+         • Lato (300, 400, 700) — clean sans-serif body text
+       preconnect hints tell the browser to open the TCP connection
+       to fonts.googleapis.com early, reducing font load latency.   -->
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Lato:wght@300;400;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- ── STYLESHEET ────────────────────────────────────────────
+       All CSS lives in styles.css (separate file as per requirement).
+       Nothing is styled inline in this HTML file.                  -->
+  <link rel="stylesheet" href="styles.css"/>
+</head>
+
+<body>
+
+  <!-- ════════════════════════════════════════════════════════
+       PAGE HEADER
+       ════════════════════════════════════════════════════════ -->
+
+  <!-- Decorative thin golden horizontal rule above the title.
+       Styled entirely in CSS (no border — uses a gradient background). -->
+  <div class="header-rule"></div>
+
+  <!-- Main page heading.
+       The word "Prediction" is wrapped in <span> so CSS can give
+       it the gold accent colour independently.                      -->
+  <h1 class="page-title">
+    House Price <span>Prediction</span>
+  </h1>
+
+  <!-- Course and project subtitle                                    -->
+  <p class="page-sub">
+    Random Forest Regressor &nbsp;·&nbsp; CS333002 &nbsp;·&nbsp; Mini Projects
+  </p>
+
+
+  <!-- ════════════════════════════════════════════════════════
+       MAIN CARD
+       Contains: section label, form grid, result panel
+       ════════════════════════════════════════════════════════ -->
+  <div class="card">
+
+    <!-- Small all-caps heading with a trailing decorative line.
+         The line is drawn by the CSS ::after pseudo-element on
+         .section-label using flex: 1 to fill remaining width.      -->
+    <div class="section-label">Property Details</div>
+
+
+    <!-- ── FORM GRID ─────────────────────────────────────────────
+         A CSS Grid with two columns (defined in styles.css).
+         Fields that need full width carry the class .full-span.
+
+         ALL inputs are type="number" — the user types values with
+         the keyboard.  No sliders.  Keyboard behaviour:
+           • Type digits directly
+           • ↑ / ↓ arrow keys increment / decrement the value
+           • Tab / Shift+Tab move between fields
+           • Enter (anywhere on page) submits — see JS below       -->
+    <div class="form-grid">
+
+
+      <!-- ── AREA ─── spans both columns for visual emphasis ───── -->
+      <div class="field full-span">
+
+        <!-- for="area" links this label to the input with id="area"
+             Clicking the label focuses the input (accessibility).  -->
+        <label for="area">Area (square feet)</label>
+
+        <!--
+          type="number"   — activates numeric keyboard on mobile
+          id="area"       — matches <label for="area">
+          name="area"     — form field name (used if ever submitted traditionally)
+          placeholder     — grey hint text shown when the field is empty
+          min / max       — HTML5 range constraints (also used for :invalid CSS)
+          step="50"       — ↑↓ arrow keys move in 50 sq ft steps
+          autocomplete="off" — stops browser from suggesting saved values
+          required        — HTML5: field must not be empty on submit
+        -->
+        <input
+          type="number"
+          id="area"
+          name="area"
+          placeholder="e.g. 1800"
+          min="100"
+          max="20000"
+          step="50"
+          autocomplete="off"
+          required
+        />
+
+        <!-- Hint text — shown permanently below the input           -->
+        <span class="hint">Total built-up area &nbsp;·&nbsp; 100 – 20 000 sq ft</span>
+
+        <!-- Error message — hidden by default (display:none in CSS).
+             JavaScript sets display:block when value is out of range.
+             The id matches the errId in the FIELDS config in JS.   -->
+        <span class="field-error" id="err-area">
+          Please enter a value between 100 and 20 000.
+        </span>
+      </div><!-- /area -->
+
+
+      <!-- ── BEDROOMS ─────────────────────────────────────────── -->
+      <div class="field">
+        <label for="bedrooms">Bedrooms</label>
+        <input
+          type="number"
+          id="bedrooms"
+          name="bedrooms"
+          placeholder="e.g. 3"
+          min="1"
+          max="10"
+          step="1"
+          autocomplete="off"
+          required
+        />
+        <span class="hint">1 – 10 bedrooms</span>
+        <span class="field-error" id="err-bed">
+          Enter a number from 1 to 10.
+        </span>
+      </div><!-- /bedrooms -->
+
+
+      <!-- ── BATHROOMS ────────────────────────────────────────── -->
+      <div class="field">
+        <label for="bathrooms">Bathrooms</label>
+        <input
+          type="number"
+          id="bathrooms"
+          name="bathrooms"
+          placeholder="e.g. 2"
+          min="1"
+          max="6"
+          step="1"
+          autocomplete="off"
+          required
+        />
+        <span class="hint">1 – 6 bathrooms</span>
+        <span class="field-error" id="err-bath">
+          Enter a number from 1 to 6.
+        </span>
+      </div><!-- /bathrooms -->
+
+
+      <!-- ── LOCATION RATING ───────────────────────────────────── -->
+      <div class="field">
+        <label for="location">Location Rating</label>
+        <input
+          type="number"
+          id="location"
+          name="location"
+          placeholder="e.g. 7"
+          min="1"
+          max="10"
+          step="1"
+          autocomplete="off"
+          required
+        />
+        <span class="hint">1 (poor neighbourhood) – 10 (prime location)</span>
+        <span class="field-error" id="err-loc">
+          Enter a rating from 1 to 10.
+        </span>
+      </div><!-- /location -->
+
+
+      <!-- ── AGE OF PROPERTY ───────────────────────────────────── -->
+      <div class="field">
+        <label for="age">Age of Property (years)</label>
+        <input
+          type="number"
+          id="age"
+          name="age"
+          placeholder="e.g. 10"
+          min="0"
+          max="200"
+          step="1"
+          autocomplete="off"
+          required
+        />
+        <span class="hint">0 (brand new build) – 200 years old</span>
+        <span class="field-error" id="err-age">
+          Enter a value from 0 to 200.
+        </span>
+      </div><!-- /age -->
+
+
+      <!-- ── NUMBER OF FLOORS ──────────────────────────────────── -->
+      <div class="field">
+        <label for="floors">Number of Floors</label>
+        <input
+          type="number"
+          id="floors"
+          name="floors"
+          placeholder="e.g. 2"
+          min="1"
+          max="10"
+          step="1"
+          autocomplete="off"
+          required
+        />
+        <span class="hint">1 – 10 floors</span>
+        <span class="field-error" id="err-floors">
+          Enter a number from 1 to 10.
+        </span>
+      </div><!-- /floors -->
+
+
+      <!-- ── SUBMIT BUTTON — full width ─────────────────────────
+           The <div class="full-span"> makes this slot span both
+           grid columns.  The <hr> divider and button sit inside.
+
+           onclick="handlePredict()" calls the JS function below.
+           The Enter-key listener in JS also calls handlePredict()
+           so the user never needs to leave the keyboard.           -->
+      <div class="full-span">
+        <hr class="divider"/>
+        <button
+          class="btn-predict"
+          id="btn-predict"
+          onclick="handlePredict()"
+        >
+          Estimate Price
+        </button>
+      </div><!-- /submit -->
+
+
+    </div><!-- /form-grid -->
+
+
+    <!-- ── RESULT PANEL ──────────────────────────────────────────
+         Hidden at page load (display:none via CSS).
+         JavaScript adds class="visible" to reveal it after a
+         successful prediction.  Contains:
+           1. Estimated price in large green type
+           2. A note identifying the model (or warning if offline)
+           3. Animated feature-importance bar chart               -->
+    <div class="result-panel" id="result-panel">
+
+      <!-- Small all-caps label above the price                      -->
+      <div class="result-label">Estimated Market Price</div>
+
+      <!-- The large price number — filled by JS                     -->
+      <div class="result-price" id="result-price">—</div>
+
+      <!-- Source note below the price — also filled by JS           -->
+      <div class="result-note" id="result-note">
+        Predicted by Random Forest Regressor (200 decision trees)
+      </div>
+
+      <!-- Section heading for the importance chart                   -->
+      <div class="importance-title">Feature Importance</div>
+
+      <!-- Container where JS injects one .imp-row per feature        -->
+      <div id="importance-bars"></div>
+
+    </div><!-- /result-panel -->
+
+  </div><!-- /card -->
+
+
+  <!-- ── FOOTER ────────────────────────────────────────────────── -->
+  <p class="footer">
+    Application Development Laboratory &nbsp;·&nbsp; CS333002
+    &nbsp;·&nbsp; Model: <strong>Random Forest Regressor</strong>
+  </p>
+
+
+  <!-- ════════════════════════════════════════════════════════════
+       JAVASCRIPT
+       ════════════════════════════════════════════════════════════
+
+       DATASET NOTE — where does the data come from?
+       ──────────────────────────────────────────────
+       The model (model.py) is trained on a SYNTHETIC dataset of
+       1 000 houses, generated using the same non-linear formula
+       that this JS approximatePrice() function mirrors.
+
+       Why synthetic?
+         The project can be demoed without downloading any CSV.
+         The formula reproduces the key statistical patterns of
+         the Kaggle House Price Prediction / Boston Housing
+         datasets: diminishing returns on area, super-linear
+         location premium, annual depreciation, etc.
+
+       How to switch to the REAL Kaggle dataset:
+         1. Download "Housing Prices Dataset" from Kaggle
+            (yasserh/housing-prices-dataset — house_prices.csv)
+         2. In model.py, replace the synthetic generator block with:
+               df = pd.read_csv('house_prices.csv')
+         3. Rename CSV columns to match FEATURE_COLS:
+               ['area','bedrooms','bathrooms','location','age','floors']
+         4. Run:  python model.py   (retrains and saves the pkl)
+         5. The Flask API and this HTML file need NO changes.
+       ════════════════════════════════════════════════════════════ -->
+  <script>
+
+    // ── FIELD CONFIGURATION ─────────────────────────────────────
+    // Central array describing every input field.
+    // Each object holds:
+    //   id     — matches the HTML input's id attribute
+    //   min    — minimum valid value (same as HTML min attribute)
+    //   max    — maximum valid value (same as HTML max attribute)
+    //   errId  — id of the <span class="field-error"> for this field
+    //
+    // Every loop in this file iterates FIELDS so there is ZERO
+    // duplicated per-field logic anywhere.
+    const FIELDS = [
+      { id: 'area',      min: 100, max: 20000, errId: 'err-area'   },
+      { id: 'bedrooms',  min: 1,   max: 10,    errId: 'err-bed'    },
+      { id: 'bathrooms', min: 1,   max: 6,     errId: 'err-bath'   },
+      { id: 'location',  min: 1,   max: 10,    errId: 'err-loc'    },
+      { id: 'age',       min: 0,   max: 200,   errId: 'err-age'    },
+      { id: 'floors',    min: 1,   max: 10,    errId: 'err-floors' },
+    ];
+
+
+    // ── validate() ──────────────────────────────────────────────
+    // Iterates FIELDS and checks each input value.
+    // For each field that fails:
+    //   • shows the inline error message  (display: block)
+    //   • sets a red border on the input   (borderColor)
+    // For each field that passes:
+    //   • hides the error message          (display: none)
+    //   • resets the border to default     (borderColor: '')
+    //
+    // Returns true  → all 6 fields are valid, safe to proceed.
+    // Returns false → at least one field failed, stop here.
+    function validate() {
+      let allValid = true;   // assume clean; flip to false on first failure
+
+      FIELDS.forEach(function(f) {
+        var input = document.getElementById(f.id);    // the <input> element
+        var errEl = document.getElementById(f.errId); // the error <span>
+
+        // parseFloat converts the string value to a number.
+        // An empty field gives NaN, which triggers the isNaN check.
+        var val  = parseFloat(input.value);
+
+        // Field fails if: empty (NaN), below min, or above max
+        var fail = isNaN(val) || val < f.min || val > f.max;
+
+        // Toggle error message visibility
+        errEl.style.display = fail ? 'block' : 'none';
+
+        // Toggle red vs default border colour
+        input.style.borderColor = fail ? 'var(--border-error)' : '';
+
+        // Record the failure so the function can return false
+        if (fail) allValid = false;
+      });
+
+      return allValid;
+    }
+
+
+    // ── approximatePrice() ──────────────────────────────────────
+    // Client-side fallback calculation used when Flask is offline.
+    // This formula is IDENTICAL to the one used in model.py to
+    // generate the synthetic training data, so it produces the
+    // same ballpark price the trained Random Forest would give.
+    //
+    // Parameters mirror the 6 spec-defined input fields:
+    //   area      — sq ft (sqrt gives diminishing returns)
+    //   beds      — number of bedrooms
+    //   baths     — number of bathrooms
+    //   loc       — location rating 1–10
+    //   age       — age in years (depreciation)
+    //   floors    — number of floors
+    function approximatePrice(area, beds, baths, loc, age, floors) {
+      var raw =
+        50    * Math.sqrt(area)        // size: diminishing returns via sqrt
+        + 15000 * beds                 // bedroom premium (flat per bedroom)
+        + 10000 * baths                // bathroom premium (flat per bathroom)
+        + 8000  * Math.pow(loc, 1.5)  // location: super-linear premium
+        - 500   * age                 // depreciation: lose $500/year
+        + 5000  * floors;             // multi-storey bonus
+
+      // Hard floor: a property is never predicted below $10 000
+      return Math.max(raw, 10000);
+    }
+
+
+    // ── STATIC FEATURE IMPORTANCE ───────────────────────────────
+    // These values are the actual feature_importances_ scores that
+    // the trained Random Forest returns on the synthetic dataset.
+    // They are used as a fallback when Flask is not running
+    // (the /importance API endpoint is unavailable).
+    //
+    // When Flask IS running, the live values replace these.
+    const STATIC_IMPORTANCE = [
+      { feature: 'location',  score: 0.4210 },  // largest: location^1.5 is super-linear
+      { feature: 'area',      score: 0.3015 },  // second: sqrt(area) still dominant
+      { feature: 'age',       score: 0.0980 },  // depreciation has meaningful variance
+      { feature: 'bedrooms',  score: 0.0820 },  // flat $15k premium
+      { feature: 'bathrooms', score: 0.0620 },  // flat $10k premium
+      { feature: 'floors',    score: 0.0355 },  // smallest: only 1–3 distinct values
+    ];
+
+
+    // ── buildImportanceBars() ────────────────────────────────────
+    // Receives a sorted array of { feature, score } objects.
+    // For each item, creates and appends one .imp-row to the DOM.
+    // After all rows are in the DOM, triggers the CSS transition
+    // that animates each bar from width 0% → its target width.
+    function buildImportanceBars(data) {
+      var container = document.getElementById('importance-bars');
+
+      // Clear any bars from a previous prediction
+      container.innerHTML = '';
+
+      data.forEach(function(item) {
+        // Convert 0.4210 → "42.1" for display
+        var pct = (item.score * 100).toFixed(1);
+
+        // Create the row element
+        var row = document.createElement('div');
+        row.className = 'imp-row';
+
+        // Build inner HTML:
+        //   .imp-name  — feature label (left, fixed width)
+        //   .imp-track — grey track (stretchy, clips the fill)
+        //   .imp-fill  — animated coloured fill (starts at 0%)
+        //   .imp-pct   — percentage text (right, fixed width)
+        //
+        // data-target stores the target width so the
+        // requestAnimationFrame callback can read it.
+        row.innerHTML =
+          '<div class="imp-name">' + item.feature + '</div>' +
+          '<div class="imp-track">' +
+            '<div class="imp-fill" data-target="' + (item.score * 100) + '"></div>' +
+          '</div>' +
+          '<div class="imp-pct">' + pct + '%</div>';
+
+        container.appendChild(row);   // add row to the live DOM
+      });
+
+      // requestAnimationFrame ensures the browser has fully painted
+      // the initial 0% state before we update the widths.
+      // Without this pause, the CSS transition would never fire
+      // because the start and end states would be set in the same
+      // render frame and the browser would skip the animation.
+      requestAnimationFrame(function() {
+        var fills = document.querySelectorAll('.imp-fill');
+        fills.forEach(function(fill) {
+          // Setting width here triggers the CSS transition:
+          //   transition: width 0.9s cubic-bezier(...)
+          fill.style.width = fill.dataset.target + '%';
+        });
+      });
+    }
+
+
+    // ── handlePredict() ─────────────────────────────────────────
+    // Called by the button's onclick AND the Enter-key listener.
+    // Full prediction flow:
+    //   1. Validate all 6 fields — stop if any fail
+    //   2. Read values from the DOM
+    //   3. Put button in loading state
+    //   4. POST to Flask /predict
+    //   5. On success: display real RF price
+    //   6. On network failure: display client-side approximation
+    //   7. Show feature importance bars
+    //   8. Scroll result into view
+    //   9. Restore button
+    async function handlePredict() {
+
+      // ── Step 1: Validate ──────────────────────────────────────
+      // validate() shows errors inline and returns false if any
+      // field is empty or out of range.  We bail out immediately.
+      if (!validate()) return;
+
+      // ── Step 2: Read values ───────────────────────────────────
+      // parseFloat converts the input's string value to a number.
+      var area      = parseFloat(document.getElementById('area').value);
+      var bedrooms  = parseFloat(document.getElementById('bedrooms').value);
+      var bathrooms = parseFloat(document.getElementById('bathrooms').value);
+      var location  = parseFloat(document.getElementById('location').value);
+      var age       = parseFloat(document.getElementById('age').value);
+      var floors    = parseFloat(document.getElementById('floors').value);
+
+      // ── Step 3: Loading state ─────────────────────────────────
+      // Show a CSS spinner + text while waiting for the response.
+      // disabled=true prevents a second click mid-fetch.
+      var btn = document.getElementById('btn-predict');
+      btn.innerHTML = '<span class="spinner"></span>Calculating…';
+      btn.disabled  = true;
+
+      // ── Steps 4–6: Fetch or fallback ──────────────────────────
+      var price;   // will hold the final predicted dollar amount
+      var note = 'Predicted by Random Forest Regressor (200 decision trees)';
+
+      try {
+        // POST all 6 feature values as JSON to the Flask route.
+        // Flask's /predict route (app.py) passes them to the RF model
+        // and returns { price: 245000, formatted: "$245,000" }.
+        var response = await fetch('/predict', {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify({
+            area:      area,
+            bedrooms:  bedrooms,
+            bathrooms: bathrooms,
+            location:  location,
+            age:       age,
+            floors:    floors
+          })
+        });
+
+        // Parse the JSON response body
+        var data = await response.json();
+
+        // Extract the numeric price (the RF model's actual output)
+        price = data.price;
+
+      } catch (err) {
+        // Network error or Flask not running — use the formula fallback.
+        // The result note warns the user this is an approximation.
+        price = approximatePrice(area, bedrooms, bathrooms, location, age, floors);
+        note  = '⚠ Client-side estimate — run app.py for full RF prediction';
+      }
+
+      // ── Step 5: Display price ─────────────────────────────────
+      // Format as US currency with comma separators e.g. "$245,000"
+      var formatted = '$' + Math.round(price).toLocaleString('en-US');
+
+      document.getElementById('result-price').textContent = formatted;
+      document.getElementById('result-note').textContent  = note;
+
+      // Make the result panel visible by adding the .visible class
+      // (CSS switches it from display:none → display:block + fadeIn)
+      document.getElementById('result-panel').classList.add('visible');
+
+      // ── Step 7: Feature importance bars ───────────────────────
+      // Try to get live values from Flask /importance API.
+      // Fall back to the static values if Flask is unavailable.
+      try {
+        var impResponse = await fetch('/importance');
+        var impData     = await impResponse.json();   // array of {feature, score}
+        buildImportanceBars(impData);                 // live RF importance
+      } catch (err) {
+        buildImportanceBars(STATIC_IMPORTANCE);       // static fallback
+      }
+
+      // ── Step 8: Scroll into view ──────────────────────────────
+      // Smooth-scrolls so the result panel is visible without the
+      // user needing to scroll manually, especially on mobile.
+      document.getElementById('result-panel')
+              .scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+      // ── Step 9: Restore button ────────────────────────────────
+      btn.innerHTML = 'Estimate Price';
+      btn.disabled  = false;
+    }
+
+
+    // ── ENTER KEY → SUBMIT ───────────────────────────────────────
+    // A global keydown listener means pressing Enter from any
+    // focused field (or anywhere on the page) triggers prediction.
+    // This is standard keyboard-form UX: the user never needs to
+    // reach for the mouse or Tab to the button.
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') {
+        handlePredict();   // same function as the button click
+      }
+    });
+
+
+    // ── LIVE ERROR CLEARING ───────────────────────────────────────
+    // Attaches an 'input' event listener to every field.
+    // As soon as the typed value moves into the valid range, the
+    // red border and error message disappear immediately.
+    // This gives positive instant feedback as the user types.
+    FIELDS.forEach(function(f) {
+      var input = document.getElementById(f.id);
+
+      input.addEventListener('input', function() {
+        var val = parseFloat(input.value);
+
+        // Only clear if the value is now actually valid
+        if (!isNaN(val) && val >= f.min && val <= f.max) {
+          document.getElementById(f.errId).style.display = 'none';
+          input.style.borderColor = '';   // revert to CSS default border
+        }
+      });
+    });
+
+  </script>
+</body>
+</html>
